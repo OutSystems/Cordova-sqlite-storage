@@ -1,0 +1,29 @@
+// R8 keep rules for cordova-sqlite-storage, so that release builds with minifyEnabled keep working
+// without the app having to supply them.
+//
+// Cordova copies only this script into the Android project, not the files next to it, so the rules
+// are inline and written to a file at configuration time. The file lives in .gradle/ under the
+// Android project root rather than the build directory, because `gradlew clean assembleRelease`
+// deletes the build directory after configuration. ''' does not interpolate, so $ needs no escaping.
+//
+// The guard keeps library modules untouched: Capacitor applies this script to both `app` and
+// `capacitor-cordova-android-plugins`.
+//
+// No global flags (-dontobfuscate, -dontoptimize, -dontshrink, -allowaccessmodification,
+// -repackageclasses, -flattenpackagehierarchy) belong here: they would change every app that
+// includes this plugin.
+if (project.plugins.hasPlugin('com.android.application')) {
+    def rulesFile = new File(rootDir, '.gradle/cordova-sqlite-storage-rules.pro')
+    rulesFile.parentFile.mkdirs()
+    rulesFile.text = '''
+# cordova-sqlite-storage
+# Native -> Java: libsqlc-ndk-native-driver.so looks up io/liteglue/SQLiteNativeResponse and its
+# (IJ)V constructor by name to build the result of sqlc_db_open and sqlc_db_prepare_st. R8 cannot
+# see that call, so without this rule it treats the class as never instantiated.
+-keep class io.liteglue.SQLiteNativeResponse { <init>(int, long); }
+# Java -> native: JNI links the exported Java_io_liteglue_SQLiteNDKNativeDriver_* symbols by class
+# name, method name and argument types. SQLiteNDKNativeDriver is the only class with native methods.
+-keepclasseswithmembernames,includedescriptorclasses class io.liteglue.SQLiteNDKNativeDriver { native <methods>; }
+'''
+    android.buildTypes.release.proguardFile rulesFile
+}

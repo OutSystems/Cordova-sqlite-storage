@@ -38,6 +38,21 @@ The upstream README text reproduced below still documents the browser platform a
 sections do not apply to this fork** — they are retained as inherited upstream documentation. The
 supported platforms here are android, ios, osx and windows.
 
+## R8 keep rules on Android
+
+Release builds with `minifyEnabled` run R8, which cannot see what the native driver looks up by
+name. The plugin ships the rules it needs in `src/android/sqlite-proguard.gradle`, referenced from
+`plugin.xml` as a `gradleReference`, so apps do not have to supply them:
+
+| Rule | Why |
+|------|-----|
+| `-keep class io.liteglue.SQLiteNativeResponse { <init>(int, long); }` | `libsqlc-ndk-native-driver.so` constructs it by name |
+| `-keepclasseswithmembernames,includedescriptorclasses class io.liteglue.SQLiteNDKNativeDriver { native <methods>; }` | JNI links its native methods by class and method name |
+
+The script runs only in the application module and writes the rules to
+`.gradle/cordova-sqlite-storage-rules.pro` under the Android project root, a location that survives
+`gradlew clean`. It adds no global flags such as `-dontobfuscate` or `-repackageclasses`.
+
 Below is an updated version of the source branch's README for further documentation, as of the last merge.
 
 # Original README information
