@@ -32,6 +32,9 @@
 
         <lib-file src="libs/sqlite-ndk-connector.jar" />
         <lib-file src="libs/sqlite-ndk-driver.jar" />
+
+        <!-- R8 keep rules for release builds with minifyEnabled -->
+        <framework src="src/android/sqlite-proguard.gradle" custom="true" type="gradleReference" />
     </platform>
 
     <!-- iOS -->
